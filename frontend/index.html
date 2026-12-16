@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Interactive linked file allocation operating system visualizer">
+    <title>Linked File Allocation Visualizer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <div class="ambient ambient-one"></div>
+    <div class="ambient ambient-two"></div>
+
+    <header class="topbar">
+        <a class="brand" href="#simulator" aria-label="Linked File Allocation home">
+            <span class="brand-mark">
+                <span></span><span></span><span></span>
+            </span>
+            <span>
+                <strong>OS LAB</strong>
+                <small>ALLOCATION ENGINE</small>
+            </span>
+        </a>
+        <div class="status-pill"><span class="pulse-dot"></span> C ENGINE ONLINE</div>
+    </header>
+
+    <main>
+        <section class="hero" id="simulator">
+            <div class="eyebrow">OPERATING SYSTEMS • LAB PROJECT</div>
+            <h1>LINKED FILE <span>ALLOCATION</span></h1>
+            <p>OPERATING SYSTEM ALGORITHM VISUALIZER</p>
+            <div class="hero-line"></div>
+        </section>
+
+        <section class="stats-grid" aria-label="Disk statistics">
+            <article class="stat-card">
+                <div class="stat-icon cyan">◫</div>
+                <div><span>Total Disk Blocks</span><strong id="stat-total">40</strong></div>
+            </article>
+            <article class="stat-card">
+                <div class="stat-icon green">▣</div>
+                <div><span>Allocated Blocks</span><strong id="stat-allocated">0</strong></div>
+            </article>
+            <article class="stat-card">
+                <div class="stat-icon blue">□</div>
+                <div><span>Free Blocks</span><strong id="stat-free">40</strong></div>
+            </article>
+            <article class="stat-card">
+                <div class="stat-icon amber">≡</div>
+                <div><span>Total Files</span><strong id="stat-files">0</strong></div>
+            </article>
+            <article class="stat-card utilization-card">
+                <div class="util-ring" id="util-ring"><span id="stat-utilization">0%</span></div>
+                <div><span>Disk Utilization</span><strong id="util-label">AVAILABLE</strong></div>
+            </article>
+        </section>
+
+        <section class="workspace-grid">
+            <article class="panel disk-panel">
+                <div class="panel-heading">
+                    <div>
+                        <span class="section-kicker">LIVE MEMORY MAP</span>
+                        <h2>Disk Surface</h2>
+                    </div>
+                    <div class="legend" aria-label="Disk block legend">
+                        <span><i class="free"></i>Free</span>
+                        <span><i class="allocated"></i>Allocated</span>
+                        <span><i class="start"></i>Start</span>
+                        <span><i class="active"></i>Active</span>
+                    </div>
+                </div>
+                <div class="disk-stage" id="disk-stage">
+                    <svg id="link-svg" aria-hidden="true">
+                        <defs>
+                            <marker id="arrowhead" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                                <path d="M0,0 L8,4 L0,8 Z" fill="#25d9f8"></path>
+                            </marker>
+                        </defs>
+                    </svg>
+                    <div class="disk-grid" id="disk-grid"></div>
+                </div>
+                <div class="disk-footer">
+                    <span><i class="status-dot"></i> Blocks update from the C engine</span>
+                    <span class="monospace" id="disk-summary">0 / 40 ALLOCATED</span>
+                </div>
+            </article>
+
+            <aside class="side-column">
+                <article class="panel action-panel">
+                    <div class="panel-heading compact">
+                        <div>
+                            <span class="section-kicker">FILE MANAGEMENT</span>
+                            <h2>Create File</h2>
+                        </div>
+                    </div>
+                    <form id="create-form">
+                        <label for="filename">Filename</label>
+                        <div class="input-wrap">
+                            <span>⌁</span>
+                            <input id="filename" name="filename" maxlength="63" placeholder="e.g. report.txt" autocomplete="off" required>
+                        </div>
+                        <label for="block-count">Number of blocks</label>
+                        <div class="input-wrap">
+                            <span>#</span>
+                            <input id="block-count" name="blocks" type="number" min="1" max="40" value="4" required>
+                        </div>
+                        <button class="primary-button" type="submit">
+                            <span>CREATE FILE</span><b>→</b>
+                        </button>
+                    </form>
+                </article>
+
+                <article class="panel action-panel">
+                    <div class="panel-heading compact">
+                        <div>
+                            <span class="section-kicker">DIRECTORY CONTROL</span>
+                            <h2>Delete File</h2>
+                        </div>
+                    </div>
+                    <label for="delete-file">Select file</label>
+                    <div class="select-wrap">
+                        <select id="delete-file">
+                            <option value="">No files available</option>
+                        </select>
+                    </div>
+                    <button class="danger-button" id="delete-button" type="button" disabled>
+                        DELETE SELECTED FILE
+                    </button>
+                    <button class="ghost-button" id="reset-button" type="button">
+                        RESET ENTIRE DISK
+                    </button>
+                </article>
+            </aside>
+        </section>
+
+        <section class="panel simulation-panel">
+            <div class="panel-heading">
+                <div>
+                    <span class="section-kicker">ALGORITHM PLAYBACK</span>
+                    <h2>Simulation Controls</h2>
+                </div>
+                <div class="step-counter"><span id="current-step">0</span> / <span id="total-steps">0</span> STEPS</div>
+            </div>
+            <div class="control-row">
+                <div class="transport-controls">
+                    <button id="play-button" class="icon-button primary" title="Play" aria-label="Play">▶</button>
+                    <button id="pause-button" class="icon-button" title="Pause" aria-label="Pause">Ⅱ</button>
+                    <button id="previous-button" class="icon-button" title="Previous step" aria-label="Previous step">‹</button>
+                    <button id="next-button" class="icon-button" title="Next step" aria-label="Next step">›</button>
+                    <button id="simulation-reset-button" class="icon-button" title="Reset simulation" aria-label="Reset simulation">↺</button>
+                </div>
+                <div class="progress-wrap">
+                    <div class="progress-label"><span>SIMULATION PROGRESS</span><span id="progress-percent">0%</span></div>
+                    <div class="progress-track"><div id="progress-bar"></div></div>
+                </div>
+                <div class="speed-control">
+                    <label for="speed-slider">SPEED <span id="speed-label">1.0×</span></label>
+                    <input id="speed-slider" type="range" min="0.5" max="2" step="0.5" value="1">
+                </div>
+            </div>
+            <div class="explanation-box">
+                <div class="step-badge" id="step-badge">READY</div>
+                <div>
+                    <h3 id="explanation-title">WHAT IS HAPPENING?</h3>
+                    <p id="explanation-text">Create a file or select an existing file to begin the linked allocation simulation.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel files-panel">
+            <div class="panel-heading">
+                <div>
+                    <span class="section-kicker">FILE DIRECTORY</span>
+                    <h2>Allocated Files</h2>
+                </div>
+                <span class="count-badge" id="file-count-badge">0 FILES</span>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr><th>Filename</th><th>Start Block</th><th>Size</th><th>Linked Block Sequence</th><th>Status</th></tr>
+                    </thead>
+                    <tbody id="files-body">
+                        <tr><td colspan="5" class="empty-row">No files have been allocated yet.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="education-section">
+            <div class="education-heading">
+                <span class="section-kicker">LEARN THE CONCEPT</span>
+                <h2>Linked File Allocation</h2>
+                <p>Each file is stored as a chain of disk blocks. The directory records only the first block, and every block points to the next.</p>
+            </div>
+            <div class="education-grid">
+                <article class="concept-card">
+                    <div class="concept-number">01</div>
+                    <h3>How it works</h3>
+                    <p>The operating system finds free blocks, allocates them, and stores the address of the next block inside each current block.</p>
+                    <div class="chain-demo"><b>4</b><span>→</span><b>9</b><span>→</span><b>2</b><span>→</span><b>12</b><span>→</span><em>NULL</em></div>
+                </article>
+                <article class="concept-card">
+                    <div class="concept-number">02</div>
+                    <h3>Advantages</h3>
+                    <ul>
+                        <li>No external fragmentation</li>
+                        <li>Files can grow dynamically</li>
+                        <li>Blocks need not be adjacent</li>
+                        <li>Simple allocation and deletion</li>
+                    </ul>
+                </article>
+                <article class="concept-card">
+                    <div class="concept-number">03</div>
+                    <h3>Disadvantages</h3>
+                    <ul>
+                        <li>Random access is slower</li>
+                        <li>Pointers consume disk space</li>
+                        <li>Lost pointers can damage data</li>
+                        <li>More disk seeks for large files</li>
+                    </ul>
+                </article>
+                <article class="concept-card comparison-card">
+                    <div class="concept-number">04</div>
+                    <h3>Linked vs Contiguous</h3>
+                    <div class="compare-row"><span>Linked</span><b>Flexible, non-contiguous blocks</b></div>
+                    <div class="compare-row"><span>Contiguous</span><b>Fast access, requires a large free region</b></div>
+                </article>
+            </div>
+        </section>
+    </main>
+
+    <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+    <dialog id="reset-dialog">
+        <div class="dialog-icon">↺</div>
+        <h2>Reset the disk?</h2>
+        <p>This releases every allocated block and removes all files from the directory.</p>
+        <div class="dialog-actions">
+            <button id="cancel-reset" class="ghost-button">CANCEL</button>
+            <button id="confirm-reset" class="danger-button">RESET DISK</button>
+        </div>
+    </dialog>
+
+    <script src="/script.js"></script>
+</body>
+</html>

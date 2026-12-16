@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: linked-file-allocation-visualizer
+    runtime: python
+    plan: free
+    buildCommand: python -m pip install -r requirements.txt && gcc -std=c11 -Wall -Wextra -Wpedantic -O2 backend/main.c backend/allocation.c -o backend/allocation_engine
+    startCommand: gunicorn --bind 0.0.0.0:$PORT backend.server:app
+    healthCheckPath: /
+    autoDeploy: true
+    envVars:
+      - key: PYTHONUNBUFFERED
+        value: "1"
