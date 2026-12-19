@@ -146,14 +146,14 @@ The test verifies creation, multiple files, non-contiguous allocation, deletion,
 ## C algorithm summary
 
 - `initializeDisk()` creates 40 free blocks with `nextBlock = -1`.
-- `findFreeBlocks()` searches the disk from block 0 upward.
+- `findFreeBlocks()` walks the disk with a stride of 7, selecting scattered free blocks.
 - `createFile()` allocates the requested free blocks and links each block to the next.
 - The last block is linked to `-1`, which represents `NULL`.
 - The directory stores the file name, block count, starting block, and block sequence.
-- `deleteFile()` follows the stored block list and releases every block.
+- `deleteFile()` follows the `nextBlock` pointers from the starting block and releases every block.
 - `resetDisk()` initializes all blocks again.
 
-Because allocation reuses the first available blocks, a file may become scattered when earlier blocks have been freed. The visualizer draws arrows between those blocks to show that linked allocation does not require physical adjacency.
+The C engine deliberately uses a scattered scan pattern, so a file's blocks are not adjacent. The visualizer draws arrows between the actual backend-returned block numbers to show that linked allocation does not require physical adjacency.
 
 ## Viva explanation
 
@@ -171,7 +171,7 @@ The `nextBlock` field in each `DiskBlock` structure stores the number of the nex
 
 **What happens during deletion?**
 
-The program reads the file's block sequence, marks each block as free, clears its pointer, and removes the file from the directory.
+The program follows the file's `nextBlock` pointers from the starting block, validates that every visited block belongs to that file, marks those blocks free, clears their pointers, and removes the file from the directory.
 
 **Advantages**
 

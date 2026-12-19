@@ -77,8 +77,23 @@ static void printState(const DiskState *state) {
             }
             printf("%d", file->blocks[blockIndex]);
         }
-        putchar(']');
-        putchar('}');
+        printf("],\"links\":[");
+        {
+            int linkIndex = 0;
+            for (blockIndex = 0; blockIndex < file->blockCount; blockIndex++) {
+                int blockNumber = file->blocks[blockIndex];
+                int nextBlock = state->disk[blockNumber].nextBlock;
+
+                if (nextBlock >= 0) {
+                    if (linkIndex > 0) {
+                        putchar(',');
+                    }
+                    printf("{\"from\":%d,\"to\":%d}", blockNumber, nextBlock);
+                    linkIndex++;
+                }
+            }
+        }
+        printf("],\"lastBlock\":%d}", file->blocks[file->blockCount - 1]);
     }
     printf("],\"totalBlocks\":%d,\"allocatedBlocks\":", DISK_SIZE);
 

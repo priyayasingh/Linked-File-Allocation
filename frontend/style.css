@@ -416,6 +416,16 @@ main {
     box-shadow: 0 0 20px rgba(77, 136, 255, 0.22);
 }
 
+.disk-block.path-end {
+    border-color: #f472b6;
+    box-shadow: 0 0 18px rgba(244, 114, 182, 0.26);
+}
+
+.disk-block.start.path-end {
+    border-color: #ffc857;
+    box-shadow: 0 0 20px rgba(255, 200, 87, 0.32);
+}
+
 .disk-block.active {
     color: #191300;
     border-color: #ffe39b;
@@ -458,6 +468,18 @@ main {
     marker-end: url(#arrowhead);
     filter: drop-shadow(0 0 5px rgba(192, 132, 252, 0.8));
     animation: dash 0.9s linear infinite, fade-in 0.35s ease;
+}
+
+.link-path.path-file-1 {
+    stroke: #f472b6;
+}
+
+.link-path.path-file-2 {
+    stroke: var(--green);
+}
+
+.link-path.path-file-3 {
+    stroke: var(--amber);
 }
 
 .disk-footer {
@@ -724,6 +746,152 @@ button:disabled {
 
 .table-wrap {
     overflow-x: auto;
+}
+
+.linking-paths {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 22px;
+}
+
+.linking-path-card {
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid rgba(168, 139, 207, 0.18);
+    border-left: 3px solid var(--cyan);
+    border-radius: 11px;
+    background: rgba(8, 14, 27, 0.54);
+}
+
+.linking-path-card.path-file-1 {
+    border-left-color: #f472b6;
+}
+
+.linking-path-card.path-file-2 {
+    border-left-color: var(--green);
+}
+
+.linking-path-card.path-file-3 {
+    border-left-color: var(--amber);
+}
+
+.path-card-heading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.path-card-heading strong {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.path-card-heading small {
+    margin-left: auto;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 9px;
+}
+
+.path-file-dot {
+    width: 8px;
+    height: 8px;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    background: var(--cyan);
+    box-shadow: 0 0 9px var(--cyan);
+}
+
+.path-file-1 .path-file-dot {
+    background: #f472b6;
+    box-shadow: 0 0 9px #f472b6;
+}
+
+.path-file-2 .path-file-dot {
+    background: var(--green);
+    box-shadow: 0 0 9px var(--green);
+}
+
+.path-file-3 .path-file-dot {
+    background: var(--amber);
+    box-shadow: 0 0 9px var(--amber);
+}
+
+.path-track {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 5px 2px 12px;
+    scrollbar-color: rgba(192, 132, 252, 0.38) transparent;
+}
+
+.path-node-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 0 0 auto;
+}
+
+.path-node {
+    width: 74px;
+    height: 58px;
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: 3px;
+    border: 1px solid rgba(67, 229, 140, 0.38);
+    border-radius: 9px;
+    background: rgba(67, 229, 140, 0.10);
+}
+
+.path-node small {
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 8px;
+    letter-spacing: 0.08em;
+}
+
+.path-node b {
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 15px;
+}
+
+.path-node.start {
+    border-color: var(--blue);
+    background: rgba(77, 136, 255, 0.18);
+    box-shadow: 0 0 14px rgba(77, 136, 255, 0.15);
+}
+
+.path-node.last {
+    border-color: #f472b6;
+    background: rgba(244, 114, 182, 0.14);
+}
+
+.path-node.null-node {
+    flex: 0 0 auto;
+    border-color: #526980;
+    background: rgba(82, 105, 128, 0.12);
+}
+
+.path-arrow {
+    flex: 0 0 auto;
+    color: var(--cyan);
+    font-family: var(--mono);
+    font-size: 19px;
+    text-shadow: 0 0 8px rgba(192, 132, 252, 0.62);
+}
+
+.empty-paths {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: var(--muted);
+    text-align: center;
 }
 
 table {
@@ -1019,6 +1187,10 @@ dialog p {
 
     .education-grid {
         grid-template-columns: repeat(2, 1fr);
+    }
+
+    .linking-paths {
+        grid-template-columns: 1fr;
     }
 }
 

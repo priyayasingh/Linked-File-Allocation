@@ -5,7 +5,11 @@ const state = {
     files: [],
     activeBlocks: [],
     visibleLinks: [],
+    persistentLinks: [],
+    startBlocks: [],
+    lastBlocks: [],
     startBlock: null,
+    simulationActive: false,
     simulationSteps: [],
     stepIndex: -1,
     timer: null,
@@ -41,6 +45,7 @@ const elements = {
     explanationTitle: document.querySelector("#explanation-title"),
     explanationText: document.querySelector("#explanation-text"),
     filesBody: document.querySelector("#files-body"),
+    linkingPaths: document.querySelector("#linking-paths"),
     fileCountBadge: document.querySelector("#file-count-badge"),
     toastContainer: document.querySelector("#toast-container")
 };
@@ -85,8 +90,12 @@ function renderDisk() {
         if (diskBlock?.allocated) {
             blockElement.classList.add("allocated");
         }
-        if (blockNumber === state.startBlock) {
+        if (blockNumber === state.startBlock ||
+            state.startBlocks.includes(blockNumber)) {
             blockElement.classList.add("start");
+        }
+        if (state.lastBlocks.includes(blockNumber)) {
+            blockElement.classList.add("path-end");
         }
         if (state.activeBlocks.includes(blockNumber)) {
             blockElement.classList.add("active");
@@ -118,6 +127,8 @@ function renderFiles(files) {
     if (files.length === 0) {
         elements.filesBody.innerHTML =
             '<tr><td colspan="5" class="empty-row">No files have been allocated yet.</td></tr>';
+        elements.linkingPaths.innerHTML =
+            '<p class="empty-paths">No linked paths have been allocated yet.</p>';
         elements.deleteSelect.innerHTML = '<option value="">No files available</option>';
         elements.deleteSelect.disabled = true;
         elements.deleteButton.disabled = true;
@@ -139,11 +150,80 @@ function renderFiles(files) {
         .join("");
     elements.deleteSelect.disabled = false;
     elements.deleteButton.disabled = false;
+    renderLinkingPaths(files);
+}
+
+function buildChain(file) {
+    const chain = [file.startBlock];
+    const links = new Map(file.links.map((link) => [link.from, link.to]));
+    let current = file.startBlock;
+    const visited = new Set();
+
+    while (links.has(current) && !visited.has(current)) {
+        visited.add(current);
+        current = links.get(current);
+        chain.push(current);
+    }
+    return chain;
+}
+
+function renderLinkingPaths(files) {
+    elements.linkingPaths.innerHTML = files.map((file, fileIndex) => {
+        const chain = buildChain(file);
+        const nodes = chain.map((block, blockIndex) => {
+            const isStart = blockIndex === 0;
+            const isLast = blockIndex === chain.length - 1;
+            const label = isStart && isLast
+                ? "START / LAST"
+                : isStart
+                    ? "START"
+                    : isLast
+                        ? "LAST"
+                        : "BLOCK";
+            const arrow = blockIndex < chain.length - 1
+                ? '<span class="path-arrow" aria-hidden="true">→</span>'
+                : "";
+
+            return `
+                <div class="path-node-wrap">
+                    <div class="path-node ${isStart ? "start" : ""} ${isLast ? "last" : ""}">
+                        <small>${label}</small>
+                        <b>${block}</b>
+                    </div>
+                    ${arrow}
+                </div>
+            `;
+        }).join("");
+
+        return `
+            <article class="linking-path-card path-file-${fileIndex % 4}">
+                <div class="path-card-heading">
+                    <span class="path-file-dot"></span>
+                    <strong>${escapeHtml(file.name)}</strong>
+                    <small>${file.blockCount} BLOCK${file.blockCount === 1 ? "" : "S"}</small>
+                </div>
+                <div class="path-track" aria-label="${escapeAttribute(file.name)} linked block path">
+                    ${nodes}
+                    <span class="path-arrow" aria-hidden="true">→</span>
+                    <div class="path-node null-node"><small>END</small><b>NULL</b></div>
+                </div>
+            </article>
+        `;
+    }).join("");
 }
 
 function applyPayload(payload) {
     state.disk = payload.disk;
     state.files = payload.files;
+    state.persistentLinks = payload.files.flatMap((file, fileIndex) =>
+        file.links.map((link) => ({
+            from: link.from,
+            to: link.to,
+            fileIndex
+        }))
+    );
+    state.startBlocks = payload.files.map((file) => file.startBlock);
+    state.lastBlocks = payload.files.map((file) => file.lastBlock);
     renderStats(payload);
     renderFiles(payload.files);
     renderDisk();
@@ -174,7 +254,14 @@ function drawLinks() {
         </defs>
     `;
 
-    state.visibleLinks.forEach(([from, to]) => {
+    const links = state.simulationActive
+        ? state.visibleLinks
+        : state.persistentLinks;
+
+    links.forEach((link) => {
+        const from = link.from;
+        const to = link.to;
+        const fileIndex = link.fileIndex ?? 0;
         const fromElement = elements.diskGrid.querySelector(`[data-block="${from}"]`);
         const toElement = elements.diskGrid.querySelector(`[data-block="${to}"]`);
         if (!fromElement || !toElement) {
@@ -188,16 +275,20 @@ function drawLinks() {
         const x2 = toRect.left + toRect.width / 2 - svgRect.left;
         const y2 = toRect.top + toRect.height / 2 - svgRect.top;
         const distance = Math.hypot(x2 - x1, y2 - y1);
-        const offset = Math.min(32, distance * 0.18);
+        const offset = Math.min(32, distance * 0.18) + fileIndex * 7;
         const directionX = distance ? (x2 - x1) / distance : 0;
         const directionY = distance ? (y2 - y1) / distance : 0;
         const startX = x1 + directionX * (fromRect.width * 0.42);
         const startY = y1 + directionY * (fromRect.height * 0.42);
         const endX = x2 - directionX * (toRect.width * 0.42);
         const endY = y2 - directionY * (toRect.height * 0.42);
-        const bend = x1 === x2 ? offset : 0;
+        const bend = x1 === x2
+            ? offset
+            : (fileIndex % 2 === 0 ? 1 : -1) * offset;
         const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        path.setAttribute("class", "link-path");
+        path.setAttribute("class", `link-path path-file-${fileIndex % 4}`);
+        path.setAttribute("data-from", String(from));
+        path.setAttribute("data-to", String(to));
         path.setAttribute(
             "d",
             `M ${startX} ${startY} C ${startX + bend} ${startY + offset}, ${endX - bend} ${endY - offset}, ${endX} ${endY}`
@@ -215,6 +306,7 @@ function resetSimulationView() {
     state.stepIndex = -1;
     state.activeBlocks = [];
     state.visibleLinks = [];
+    state.simulationActive = false;
     state.startBlock = null;
     elements.currentStep.textContent = "0";
     elements.totalSteps.textContent = String(state.simulationSteps.length);
@@ -235,27 +327,36 @@ function applySimulationStep(index) {
     }
 
     state.stepIndex = Math.max(0, Math.min(index, state.simulationSteps.length - 1));
+    state.simulationActive = true;
     const text = state.simulationSteps[state.stepIndex];
     const blocks = extractBlocks(text);
-    const sequence = state.operationFile?.blocks || [];
+    const links = state.operationFile?.links || [];
     const isDelete = state.operationKind === "delete";
 
     state.activeBlocks = blocks;
     state.visibleLinks = [];
 
     if (isDelete) {
-        const visibleCount = Math.min(state.stepIndex, sequence.length);
-        for (let index = 0; index < visibleCount - 1; index += 1) {
-            state.visibleLinks.push([sequence[index], sequence[index + 1]]);
-        }
+        const visibleCount = Math.min(
+            Math.max(state.stepIndex - 1, 0),
+            links.length
+        );
+        state.visibleLinks = links.slice(0, visibleCount).map((link, linkIndex) => ({
+            ...link,
+            fileIndex: linkIndex
+        }));
     } else {
-        const visibleCount = Math.min(Math.max(state.stepIndex, 1), sequence.length);
-        for (let index = 0; index < visibleCount - 1; index += 1) {
-            state.visibleLinks.push([sequence[index], sequence[index + 1]]);
-        }
+        const visibleCount = Math.min(
+            Math.max(state.stepIndex - 1, 0),
+            links.length
+        );
+        state.visibleLinks = links.slice(0, visibleCount).map((link, linkIndex) => ({
+            ...link,
+            fileIndex: linkIndex
+        }));
     }
 
-    state.startBlock = isDelete ? null : sequence[0] ?? null;
+    state.startBlock = isDelete ? null : state.operationFile?.startBlock ?? null;
     elements.currentStep.textContent = String(state.stepIndex + 1);
     elements.totalSteps.textContent = String(state.simulationSteps.length);
     const progress = ((state.stepIndex + 1) / state.simulationSteps.length) * 100;

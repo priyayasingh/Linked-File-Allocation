@@ -44,11 +44,23 @@ int findFileIndex(const DiskState *state, const char *filename) {
 
 int findFreeBlocks(const DiskState *state, int *freeBlocks, int maximum) {
     int count = 0;
-    int index;
+    int offset;
+    const int stride = 7;
+    int start = state->fileCount % DISK_SIZE;
 
-    for (index = 0; index < DISK_SIZE && count < maximum; index++) {
-        if (!state->disk[index].allocated) {
-            freeBlocks[count++] = index;
+    if (maximum > DISK_SIZE) {
+        maximum = DISK_SIZE;
+    }
+
+    /*
+     * Visit the disk in a stride that is coprime with 40. This scans every
+     * block once while selecting locations that are not adjacent.
+     */
+    for (offset = 0; offset < DISK_SIZE && count < maximum; offset++) {
+        int blockNumber = (start + offset * stride) % DISK_SIZE;
+
+        if (!state->disk[blockNumber].allocated) {
+            freeBlocks[count++] = blockNumber;
         }
     }
     return count;
@@ -121,8 +133,8 @@ bool createFile(DiskState *state, const char *filename, int requestedBlocks,
                      blockNumber);
         } else {
             snprintf(step, sizeof(step),
-                     "Block %d is allocated and linked to Block %d.",
-                     blockNumber, freeBlocks[index - 1]);
+                     "Block %d points to Block %d.",
+                     freeBlocks[index - 1], blockNumber);
         }
         addStep(result, step);
     }
@@ -164,7 +176,10 @@ bool displayFile(const DiskState *state, const char *filename,
 bool deleteFile(DiskState *state, const char *filename,
                 OperationResult *result) {
     int index = findFileIndex(state, filename);
-    int blockIndex;
+    int chainBlocks[DISK_SIZE];
+    bool visited[DISK_SIZE] = {false};
+    int chainCount = 0;
+    int currentBlock;
     int lastIndex;
     char step[256];
 
@@ -173,14 +188,53 @@ bool deleteFile(DiskState *state, const char *filename,
         return false;
     }
 
-    addStep(result, "Following the file's linked chain to release its blocks.");
-    /* The directory's block list is the chain used during deletion. */
-    for (blockIndex = 0; blockIndex < state->files[index].blockCount; blockIndex++) {
-        int blockNumber = state->files[index].blocks[blockIndex];
+    addStep(result, "Following the file's linked chain from its starting block.");
+    currentBlock = state->files[index].startBlock;
+    while (true) {
+        int blockIndex;
+        bool belongsToFile = false;
+
+        if (currentBlock < 0 || currentBlock >= DISK_SIZE ||
+            visited[currentBlock]) {
+            snprintf(result->message, sizeof(result->message),
+                     "The file's linked chain is invalid; no blocks were released.");
+            return false;
+        }
+
+        for (blockIndex = 0; blockIndex < state->files[index].blockCount;
+             blockIndex++) {
+            if (state->files[index].blocks[blockIndex] == currentBlock) {
+                belongsToFile = true;
+                break;
+            }
+        }
+        if (!belongsToFile || !state->disk[currentBlock].allocated) {
+            snprintf(result->message, sizeof(result->message),
+                     "The file's linked chain is invalid; no blocks were released.");
+            return false;
+        }
+
+        visited[currentBlock] = true;
+        chainBlocks[chainCount++] = currentBlock;
+        if (state->disk[currentBlock].nextBlock == -1) {
+            break;
+        }
+        currentBlock = state->disk[currentBlock].nextBlock;
+    }
+
+    if (chainCount != state->files[index].blockCount) {
+        snprintf(result->message, sizeof(result->message),
+                 "The file's linked chain is invalid; no blocks were released.");
+        return false;
+    }
+
+    for (currentBlock = 0; currentBlock < chainCount; currentBlock++) {
+        int blockNumber = chainBlocks[currentBlock];
+
         state->disk[blockNumber].allocated = false;
         state->disk[blockNumber].nextBlock = -1;
-        snprintf(step, sizeof(step), "Block %d is released and is available again.",
-                 blockNumber);
+        snprintf(step, sizeof(step),
+                 "Block %d is released and is available again.", blockNumber);
         addStep(result, step);
     }
 
